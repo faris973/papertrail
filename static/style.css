@@ -765,8 +765,25 @@ mark {
   height: 39px;
   stroke-width: 1;
 }
+.first-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.try-sample {
+  color: #48573f;
+  background: transparent;
+  padding: 10px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 760px) {
+  .first-actions { justify-content: center; }
+  .empty .first-actions .primary { margin: 0; }
+}
 .empty-copy {
-  max-width: 310px;
+  max-width: 330px;
 }
 .empty-copy .eyebrow {
   font-size: 8px;
@@ -791,7 +808,8 @@ mark {
 }
 .empty small {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
+  line-height: 1.5;
   color: #7f896f;
   margin-top: 13px;
 }

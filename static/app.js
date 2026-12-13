@@ -96,7 +96,7 @@ function marked(target, value) {
   }
 }
 function emptyState(query) {
-  if (query || filter !== "all") {
+  if (query || filter !== "all" || sourcePrefix) {
     const el = text("div", "", "no-results");
     el.append(
       text("h3", "Nothing here just yet."),
@@ -106,6 +106,7 @@ function emptyState(query) {
     clear.style.margin = "20px auto";
     clear.onclick = () => {
       $("#query").value = "";
+      sourcePrefix = "";
       setFilter("all");
       search();
     };
@@ -135,20 +136,38 @@ function emptyState(query) {
   art.append(star);
   const copy = text("div", "", "empty-copy");
   copy.append(
-    text("div", "YOUR NEXT GOOD HABIT", "eyebrow"),
-    text("h3", "A little order for your everyday."),
+    text("div", "GET STARTED", "eyebrow"),
+    text("h3", "Find your first file."),
     text(
       "p",
-      "The receipt you’ll need. The contract you forgot. Give them a home you can actually search.",
+      "Add a photo and search for what you see. Or add a document and search for a word inside it.",
     ),
   );
-  const button = text("button", "Add your first documents", "primary");
+  const button = text("button", "Choose files", "primary");
   button.prepend(icon("plus"));
   button.onclick = () => $("#file-picker").click();
-  copy.append(
-    button,
-    text("small", "Or drop your files anywhere in this window."),
-  );
+  const sample = text("button", "Try a sample receipt", "try-sample");
+  sample.onclick = async () => {
+    if (uploading) return;
+    sample.disabled = true;
+    const receipt = new File(
+      ["Sample receipt · Corner Cycles\nBike tune-up   $35\nReplacement bell   $10\nTotal   $45\nThe bell includes a two-year warranty."],
+      "Sample receipt.txt",
+      { type: "text/plain" },
+    );
+    await uploadFiles([receipt]);
+    if (!cached.some((row) => row.name === receipt.name)) {
+      sample.disabled = false;
+      return;
+    }
+    $("#query").value = "warranty";
+    $("#search-mode").value = "all";
+    await search();
+    toast("Found “warranty” inside the sample. Open the receipt to read it.");
+  };
+  const actions = text("div", "", "first-actions");
+  actions.append(button, sample);
+  copy.append(actions, text("small", "You can also drop files here. The sample adds one local text file."));
   empty.append(art, copy);
   return empty;
 }
