@@ -2,7 +2,7 @@
 
 <p align="center"><strong>Search your photos by what's in them. Search your documents by what they say.</strong><br>Private. Local. No account or API key.</p>
 
-<p align="center"><a href="#start-on-windows">Get started</a> · <a href="#how-it-works">How it works</a> · <a href="#features">Features</a> · <a href="#support-the-project">Support</a></p>
+<p align="center"><a href="https://github.com/faris973/papertrail/releases/download/v0.2.0-beta/Papertrail-Setup-x64.exe"><strong>Download for Windows x64</strong></a> · <a href="#start-on-windows">Get started</a> · <a href="#how-it-works">How it works</a> · <a href="#features">Features</a> · <a href="#support-the-project">Support</a></p>
 
 You remember the orange sports car, but the photo is called `IMG_001.jpg`. You remember a warranty, but not which PDF contains it. Papertrail gives those files a searchable home on your own computer.
 
@@ -12,17 +12,15 @@ Import a folder, then search **“car,” “mountains,” or “warranty.”** 
 
 *A real result from the test library: “car” has no filename or OCR match. The image is retrieved through visual similarity. Photo: [Luke Miller / Unsplash](https://unsplash.com/photos/bright-orange-mclaren-supercar-with-doors-open-5JPCIIOdrM8).*
 
-**Status: early beta.** Tested on Windows with Python 3.12. Visual results are approximate, and very large libraries have not been benchmarked.
-
 ## Start on Windows
 
-1. Install [Python 3.12](https://www.python.org/downloads/) and make it available on your PATH.
-2. Download this repository using **Code → Download ZIP**, then extract it.
-3. Double-click **Start Papertrail.cmd** in the extracted folder.
-4. Choose **Import photo library → Browse → Use this folder → Import library**, or **Add files** for individual files.
-5. Search for an object, scene, filename, or words inside a document.
+1. [Download Papertrail for Windows x64](https://github.com/faris973/papertrail/releases/download/v0.2.0-beta/Papertrail-Setup-x64.exe) and double-click **Papertrail-Setup-x64.exe**. Choose **Install**.
+2. Choose **Finish**. Papertrail opens in your browser. The installer includes Python, OCR and the photo model so the first search works offline.
+3. Select **Try a sample receipt** to find “warranty” inside a document, or drag in a photo and search for something you see.
 
-The first photo import downloads the CLIP vision model (about 600 MB). Its setup status appears in the app. Once cached, photo indexing and search work offline. Keep the launcher window open while using the app. If Papertrail is already running on its usual port, the launcher opens that instance.
+Open **Papertrail** from Start or the desktop to come back. Closing the tab leaves folder sync running. To exit, right-click the Papertrail icon near the clock and choose **Quit Papertrail**.
+
+**Windows 10/11 x64 beta.** Allow 3 GB free plus space for your library. This installer is unsigned. Windows may show an unknown publisher warning. See [setup help and migration from source](docs/WINDOWS.md) or [run from source](#manual-setup--development).
 
 ## Features
 
@@ -61,25 +59,47 @@ flowchart LR
     G --> H[Results and original previews]
 ```
 
-The interface is plain HTML, CSS, and JavaScript served by Python on `127.0.0.1`. There is no hosted backend or paid AI API. Internet access is needed for initial dependency and model downloads; cached inference runs offline.
+The interface is plain HTML, CSS, and JavaScript served by Python on `127.0.0.1`. There is no hosted backend or paid AI API. The source version downloads dependencies and the model on first use. The Windows installer includes them.
 
 ## What visual matching means
 
 Visual similarity is a suggestion, not a verified identification. It can confuse shapes and concepts: an exotic car may also match “spaceship.” Specific brands, exact models, faces, counts, and small details are not reliable. The matching threshold is a heuristic, not a calibrated confidence probability. Search is English-first. Long descriptions are truncated to CLIP's 77-token input limit.
 
-Photos use visual search. PDF pages use text/OCR search; they are not visually embedded. There is no document chatbot or native installer yet. Large photo libraries take time to index on CPU; progress and per-file errors are shown. Cloud-only photos must first be downloaded to a local folder. This does not connect directly to iCloud or Google Photos.
+Photos use visual search. PDF pages use text/OCR search; they are not visually embedded. There is no document chatbot. Large photo libraries take time to index on CPU; progress and per-file errors are shown. Cloud-only photos must first be downloaded to a local folder. This does not connect directly to iCloud or Google Photos.
 
 ## Storage and privacy
 
+The desktop app starts with a separate library in `%LOCALAPPDATA%\Papertrail\Library`. Uninstalling keeps it. Replace `.papertrail` in the paths below with that Library folder for the installed app. The installed model is under the installation folder.
+
 - Folder imports reference originals. Uploads create a copy under `.papertrail/uploads`.
 - SQLite stores paths, extracted text, thumbnails, and image embeddings in `.papertrail/index.sqlite`.
-- Model files are cached in `.models`. First setup downloads dependencies and public weights; no personal files or queries are sent to the model host.
+- When running from source, model files are cached in `.models`. First setup downloads dependencies and public weights; no personal files or queries are sent to the model host.
 - Removing a file leaves the original or uploaded copy untouched and excludes that path from future folder syncs. Undo restores it for two minutes while the server remains running. After that, use Add files to upload it again. Disconnecting a folder stops syncing but keeps its indexed files.
 - Data is unencrypted. Stop the app before deleting `.papertrail` to reset the library. That also deletes uploaded copies stored there. Model files are separate.
 - Set `PAPERTRAIL_DATA` and `PAPERTRAIL_MODELS` to choose other locations.
 - This is a single-user local application. Do not expose it to a public network.
 
+## Search from your own scripts
+
+Use [papertrail_search.py](papertrail_search.py) on its own with Python 3.12 and SQLite FTS5. Read an existing index without starting a server or installing AI libraries. Search filenames, document text and OCR and get ranked dictionaries grouped by file. The index opens read-only. Results may include personal paths and snippets.
+
+```python
+from papertrail_search import search
+
+for hit in search(".papertrail/index.sqlite", "warranty"):
+    print(hit["name"], hit["matching_pages"])
+```
+
+For the installed app, run this in PowerShell from the source directory to get JSON.
+
+```powershell
+python papertrail_search.py "$env:LOCALAPPDATA\Papertrail\Library\index.sqlite" "warranty"
+```
+
 ## Manual setup / development
+
+See [Windows packaging](windows/README.md) for installer build instructions.
+
 
 Python 3.12 on Windows is tested. macOS/Linux code paths exist but are not validated here.
 

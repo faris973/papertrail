@@ -23,6 +23,7 @@ def ready():
             os.environ.setdefault('HF_HUB_DISABLE_TELEMETRY', '1')
             os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
             os.environ.setdefault('HF_HUB_ETAG_TIMEOUT', '10')
+            STATUS.update(state='loading', message='Starting visual search on this computer…')
             from huggingface_hub import snapshot_download
             import torch
             from transformers import CLIPModel, CLIPProcessor
@@ -41,7 +42,10 @@ def ready():
             _processor, _model = processor, model
             STATUS.update(state='ready', message='Visual search is ready. Photos and searches stay on this device.')
         except Exception as error:
-            STATUS.update(state='error', message='Visual model setup failed. Check your connection for the first download, then retry.', detail=str(error))
+            message = ('Visual search could not start. Restart Papertrail or reinstall the offline package.'
+                       if os.environ.get('HF_HUB_OFFLINE') == '1' else
+                       'Visual model setup failed. Check your connection for the first download, then retry.')
+            STATUS.update(state='error', message=message, detail=str(error))
             raise RuntimeError(STATUS['message']) from error
 
 

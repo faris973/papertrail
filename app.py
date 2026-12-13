@@ -9,6 +9,7 @@ import time
 import subprocess
 import sys
 import previews
+from papertrail_search import query_words, matching_pages, group_results
 import argparse
 import json
 import os
@@ -244,8 +245,7 @@ def search(query, mode='all'):
         if not words:
             rows = [dict(r) for r in conn.execute('SELECT files.id,files.path,files.stamp AS version,files.error,pages.page,pages.name,substr(pages.body,1,260) AS snippet FROM pages JOIN files ON files.id=pages.file_id ORDER BY files.id DESC')]
         elif mode != 'visual':
-            match = ' AND '.join('"' + word + '"*' for word in words)
-            rows = [dict(r) for r in conn.execute("SELECT files.id,files.path,files.stamp AS version,files.error,pages.page,pages.name,snippet(pages,3,char(1),char(2),' … ',42) AS snippet FROM pages JOIN files ON files.id=pages.file_id WHERE pages MATCH ? ORDER BY bm25(pages,0,0,3,1)", (match,))]
+            rows = matching_pages(conn, words)
         else:
             rows = []
         photo_ids = {r[0] for r in conn.execute('SELECT file_id FROM photos')}
@@ -253,7 +253,7 @@ def search(query, mode='all'):
             row['is_image'] = row['id'] in photo_ids
             row['match_type'] = 'text' if words else 'library'
         if words and mode != 'text':
-            photos = conn.execute('SELECT photos.file_id,photos.embedding,files.path,files.stamp AS version,pages.name,pages.body FROM photos JOIN files ON files.id=photos.file_id JOIN pages ON pages.file_id=files.id WHERE photos.embedding IS NOT NULL AND photos.model=?', (vision.MODEL_KEY,)).fetchall()
+            photos = conn.execute('SELECT photos.file_id,photos.embedding,files.path,files.stamp AS version,pages.name,substr(pages.body,1,260) AS body FROM photos JOIN files ON files.id=photos.file_id JOIN pages ON pages.file_id=files.id WHERE photos.embedding IS NOT NULL AND photos.model=?', (vision.MODEL_KEY,)).fetchall()
             if photos:
                 try:
                     query_vector = vision.encode_query(query[:1000])
@@ -276,30 +276,6 @@ def search(query, mode='all'):
                     else:
                         rows.append({'id': photo['file_id'], 'path': photo['path'], 'version': photo['version'], 'page': 1, 'name': photo['name'], 'snippet': photo['body'][:260], 'is_image': True, 'match_type': 'visual', 'similarity': round(score, 4)})
         return group_results(rows, conn)
-
-
-def query_words(query):
-    words = re.findall(r'\w+', query, re.UNICODE)[:20]
-    filler = {'where', 'is', 'are', 'my', 'the', 'a', 'an', 'find', 'show', 'me', 'please', 'for', 'of'}
-    meaningful = [word for word in words if word.lower() not in filler]
-    return meaningful or words
-
-
-def group_results(rows, conn):
-    counts = dict(conn.execute('SELECT file_id,count(*) FROM pages GROUP BY file_id'))
-    grouped = {}
-    for row in rows:
-        file_id = row['id']
-        if file_id in grouped:
-            grouped[file_id]['matching_pages'].append(row['page'])
-            continue
-        row['matching_pages'] = [row['page']]
-        row['page_count'] = counts.get(file_id, 1)
-        row['kind'] = 'image' if row.get('is_image') else 'pdf' if Path(row['path']).suffix.lower() == '.pdf' else 'text'
-        row['available'] = Path(row['path']).is_file()
-        row['modified_ns'] = int(row['version'].split(':')[0])
-        grouped[file_id] = row
-    return list(grouped.values())
 
 
 def run_job(target, args):
@@ -542,9 +518,9 @@ class Handler(BaseHTTPRequestHandler):
                         REMOVED.pop(key)
             with closing(db()) as conn:
                 count = conn.execute('SELECT count(*) FROM files').fetchone()[0]
-                photo_rows = [r for r in conn.execute('SELECT files.path,photos.embedding,photos.model FROM files LEFT JOIN photos ON files.id=photos.file_id') if Path(r['path']).suffix.lower() in IMAGES]
+                photo_rows = [r for r in conn.execute('SELECT files.path,photos.embedding IS NULL AS missing,photos.model FROM files LEFT JOIN photos ON files.id=photos.file_id') if Path(r['path']).suffix.lower() in IMAGES]
                 photo_count = len(photo_rows)
-                pending = sum(r['embedding'] is None or r['model'] != vision.MODEL_KEY for r in photo_rows)
+                pending = sum(r['missing'] or r['model'] != vision.MODEL_KEY for r in photo_rows)
             return self.send({**STATE, 'count': count, 'photo_count': photo_count, 'pending_photos': pending, 'vision': vision.STATUS, 'revision': REVISION})
         return self.send({'error': 'Not found'}, 404)
 
