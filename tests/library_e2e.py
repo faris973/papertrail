@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 break
             except OSError:time.sleep(.1)
         with sync_playwright() as p:
-            browser=p.chromium.launch()
+            browser=p.chromium.launch(channel=os.environ.get('PAPERTRAIL_BROWSER'))
             page=browser.new_page(viewport={'width':1440,'height':1000})
             page.set_default_timeout(15000)
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -51,14 +51,14 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator('#browser-path')).to_have_text(str(library))
             page.get_by_role('button',name='Use this folder',exact=True).click()
             expect(page.locator('#folder')).to_have_value(str(library))
-            page.screenshot(path='../../outputs/papertrail-import-library.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-import-library.png',full_page=True)
             page.get_by_role('button',name='Import library',exact=True).click()
             expect(page.locator('.card')).to_have_count(3,timeout=120000)
             page.wait_for_function('() => [...document.querySelectorAll(".photo-cover img")].every(i=>i.naturalWidth>0)')
             assert (library/'IMG_001.jpg').exists()
             assert not list((base/'index/uploads').glob('*'))
             assert not api('/api/search?q=skip&mode=text')
-            page.screenshot(path='../../outputs/papertrail-photo-library.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-photo-library.png',full_page=True)
             # A newly saved photo appears without re-import or reload.
             shutil.copyfile(fixtures/'IMG_002.jpg',library/'Holiday/IMG_004.jpg')
             expect(page.locator('.card')).to_have_count(4,timeout=30000)
@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator('#matching-pages').get_by_role('button',name='2',exact=True).click()
             expect(page.locator('#page-counter')).to_have_text('Page 2 of 3')
             page.wait_for_function('() => document.querySelector("#preview-image").naturalWidth > 1000')
-            page.screenshot(path='../../outputs/papertrail-pdf-reader.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-pdf-reader.png',full_page=True)
             page.get_by_role('button',name='Extracted text',exact=True).click()
             expect(page.locator('#preview-body')).to_contain_text('Battery replacement')
             page.get_by_role('button',name='Next page',exact=True).click()
@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role('button',name='Import photo library',exact=True).click()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert page.locator('#import-dialog').evaluate('(el)=>el.scrollWidth <= el.clientWidth')
-            page.screenshot(path='../../outputs/papertrail-import-mobile.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-import-mobile.png',full_page=True)
             page.get_by_role('button',name='Close import',exact=True).click()
             assert not errors, errors
             browser.close()

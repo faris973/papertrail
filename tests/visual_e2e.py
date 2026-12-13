@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
         with urllib.request.urlopen(req) as response:return json.load(response)
     try:
         with sync_playwright() as p:
-            browser=p.chromium.launch()
+            browser=p.chromium.launch(channel=os.environ.get('PAPERTRAIL_BROWSER'))
             page=browser.new_page(viewport={'width':1440,'height':1000})
             errors=[];remote=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator('#upload')).to_be_enabled(timeout=10000)
             expect(page.locator('.photo-cover img').first).to_be_visible()
             page.wait_for_function('() => [...document.querySelectorAll(".photo-cover img")].every(i=>i.naturalWidth>0)')
-            page.screenshot(path='../../outputs/papertrail-photos.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-photos.png',full_page=True)
             assert api('/api/search?q=car&mode=text')==[], 'Car must not match filename or OCR'
             for query,expected in [('car','IMG_001.jpg'),('orange%20sports%20car','IMG_001.jpg'),('cat','IMG_002.jpg'),('mountain','IMG_003.jpg')]:
                 results=api('/api/search?q='+query+'&mode=visual')
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator('.card')).to_have_count(1,timeout=15000)
             expect(page.locator('.visual-match')).to_have_text('Visual match')
             page.wait_for_function('() => document.querySelector(".photo-cover img").naturalWidth>0')
-            page.screenshot(path='../../outputs/papertrail-car-search.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-car-search.png',full_page=True)
             page.get_by_role('button',name='View photo').click()
             expect(page.locator('#preview-image')).to_be_visible()
             page.wait_for_function('() => document.querySelector("#preview-image").naturalWidth>0')
@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator('.card')).to_have_count(1)
             page.set_viewport_size({'width':390,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-            page.screenshot(path='../../outputs/papertrail-car-mobile.png',full_page=True)
+            page.screenshot(path='test-results/papertrail-car-mobile.png',full_page=True)
             assert not errors,errors
             assert not remote,remote
             browser.close()
