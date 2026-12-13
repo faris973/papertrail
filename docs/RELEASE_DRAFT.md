@@ -1,28 +1,9 @@
-# Papertrail v0.1.0-beta — Find the thing you saved
+# Papertrail 0.2.0 beta for Windows x64
 
-Papertrail is a private search library for your photos, screenshots, scans, and documents. Import a folder and find photos by what they show, or documents by the words inside them. Everything is processed on your own computer.
+Download **Papertrail-Setup-x64.exe** under Assets, run it and choose **Install → Finish**. Papertrail opens in your browser. Select **Try a sample receipt** to see how it finds words inside a document.
 
-Search “car” and retrieve a photo called `IMG_001.jpg` even if there is no text in the image. Search “warranty” to find the relevant document and jump to a matching page.
+- Python, OCR and the photo model are included. The first search works offline.
+- Reopen from Start or the desktop. Right-click Papertrail near the clock to quit.
+- Developers can use papertrail_search.py to query an existing index with Python’s standard library.
 
-## In this first beta
-
-- Local CLIP visual search plus OCR and document text search.
-- Whole photo-folder imports, including subfolders and HEIC/HEIF images.
-- Optional folder sync, pause/resume, and progress reporting.
-- Original PDF previews, page navigation, zoom, and extracted text.
-- Duplicate-upload detection and two-minute undo after removal.
-- No account, subscription, or API key.
-
-## Get started
-
-Install Python 3.12, extract the source ZIP, and double-click **Start Papertrail.cmd**. The first setup downloads dependencies. The first photo import downloads approximately 600 MB of model weights. After setup, cached search works offline.
-
-## Current limits
-
-This is an early beta tested on Windows. Visual matches can be wrong, and very large libraries have not been benchmarked. PDF search is text/OCR based. Videos, camera RAW, and direct iCloud/Google Photos connections are not supported.
-
-## Support
-
-If you'd like to support development, send an optional PayPal donation to **alalifaris22@gmail.com**. All features remain free.
-
-Bug reports, sample reproductions, and stars are welcome. Please never upload private files when reporting an issue.
+This is an unsigned beta for Windows 10/11 x64. Allow 3 GB free plus space for your files. The installed library is separate from existing source installations. Uninstalling keeps your library. See [setup and migration help](https://github.com/faris973/papertrail/blob/v0.2.0-beta/docs/WINDOWS.md).
